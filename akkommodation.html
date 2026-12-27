@@ -1,0 +1,490 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Akkommodation des Auges – interaktiv</title>
+<style>
+  :root{
+    --bg:#f4f6f9; --card:#ffffff; --ink:#1e2a38; --muted:#5b6b7d; --line:#dfe5ec;
+    --accent:#2f6fb0; --ok:#1f8a4c; --warn:#c77c0b; --bad:#c62f3a;
+  }
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--bg);color:var(--ink);
+    font-family:system-ui,-apple-system,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif;
+    font-size:16px;line-height:1.45}
+  header{padding:22px 28px 6px}
+  h1{margin:0;font-size:1.7rem;letter-spacing:-.01em}
+  header p{margin:4px 0 0;color:var(--muted)}
+  main{display:grid;grid-template-columns:minmax(0,1.65fr) minmax(320px,1fr);gap:20px;padding:16px 28px 28px;align-items:start}
+  @media (max-width:1000px){ main{grid-template-columns:1fr;padding:12px} header{padding:16px 14px 0} }
+  .card{background:var(--card);border:1px solid var(--line);border-radius:16px;box-shadow:0 2px 10px rgba(30,42,56,.05);padding:16px 18px}
+  .card h2{font-size:1.05rem;margin:0 0 10px}
+  #eyeCard{padding:10px}
+  svg#eye{width:100%;height:auto;display:block}
+  .note{font-size:.85rem;color:var(--muted);margin:6px 8px 2px}
+  .infos{display:grid;grid-template-columns:1fr 1fr;gap:16px;margin-top:16px}
+  @media (max-width:640px){ .infos{grid-template-columns:1fr} }
+  .info{border-left:6px solid #9bb7d4;transition:box-shadow .3s,border-color .3s,background .3s}
+  .info.active{border-left-color:var(--accent);background:#f2f8ff;box-shadow:0 0 0 2px rgba(47,111,176,.25)}
+  .info h3{margin:0 0 8px;font-size:1.05rem}
+  .chain{list-style:none;padding:0;margin:0}
+  .chain li{padding:5px 0 5px 26px;position:relative}
+  .chain li::before{content:"→";position:absolute;left:4px;color:var(--accent);font-weight:700}
+  .chain li:first-child::before{content:"●";font-size:.8em;top:7px}
+  .info .sub{color:var(--muted);font-size:.9rem;margin-top:6px}
+
+  .side{display:flex;flex-direction:column;gap:16px}
+  .preview{background:#11131a;border-radius:12px;height:210px;position:relative;overflow:hidden}
+  .preview svg{width:100%;height:100%;display:block}
+  #blurWrap{transition:filter .15s linear}
+  .tag{position:absolute;top:10px;right:10px;padding:4px 12px;border-radius:999px;font-weight:700;font-size:.9rem;color:#fff}
+  .flame{transform-box:fill-box;transform-origin:50% 100%;animation:flicker 1.1s infinite ease-in-out}
+  .flame2{transform-box:fill-box;transform-origin:50% 100%;animation:flicker 0.7s infinite ease-in-out reverse}
+  @keyframes flicker{
+    0%{transform:scale(1,1) skewX(0deg)} 25%{transform:scale(.96,1.06) skewX(2deg)}
+    50%{transform:scale(1.03,.95) skewX(-2deg)} 75%{transform:scale(.98,1.04) skewX(1deg)} 100%{transform:scale(1,1) skewX(0deg)}
+  }
+  .ctrl{margin:14px 0 4px}
+  .ctrl label.head{display:flex;justify-content:space-between;font-weight:600}
+  .ctrl .val{font-variant-numeric:tabular-nums;color:var(--accent)}
+  input[type=range]{width:100%;accent-color:var(--accent);height:28px;margin:4px 0 0}
+  .ticks{position:relative;height:18px;font-size:.78rem;color:var(--muted);margin:0 9px}
+  .ticks span{position:absolute;transform:translateX(-50%);white-space:nowrap}
+  .ends{display:flex;justify-content:space-between;font-size:.8rem;color:var(--muted)}
+  .row{display:flex;gap:12px;align-items:center;flex-wrap:wrap;margin-top:12px}
+  .check{display:flex;gap:8px;align-items:center;cursor:pointer}
+  .check input{width:18px;height:18px;accent-color:var(--accent)}
+  button{font:inherit;font-weight:600;border:0;border-radius:10px;padding:8px 14px;background:var(--accent);color:#fff;cursor:pointer}
+  button:hover{filter:brightness(1.08)}
+  button:disabled{opacity:.5;cursor:default}
+  #status{border-radius:12px;padding:12px 14px;font-weight:600;border:2px solid}
+  #status .tip{font-weight:400;margin-top:4px}
+  #status .muscle{font-weight:400;margin-top:6px;padding-top:6px;border-top:1px solid rgba(0,0,0,.1)}
+  #hints:empty{display:none}
+  #hints div{background:#fff7e0;border:1px solid #f0d58a;border-radius:10px;padding:9px 12px;margin-top:8px;font-size:.93rem}
+  .stats{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+  .stat{background:#f6f8fb;border-radius:10px;padding:8px 10px}
+  .stat .k{font-size:.8rem;color:var(--muted)}
+  .stat .v{font-size:1.1rem;font-weight:700;font-variant-numeric:tabular-nums}
+  details summary{cursor:pointer;font-weight:700;font-size:1.05rem}
+  details .grp{margin-top:12px}
+  details .grp b{display:block;margin-bottom:4px;font-size:.92rem}
+  .radios{display:flex;flex-direction:column;gap:6px}
+  .radios label{display:flex;gap:8px;align-items:flex-start;cursor:pointer}
+  .radios input{margin-top:4px;accent-color:var(--accent)}
+  .radios small{color:var(--muted)}
+</style>
+</head>
+<body>
+<header>
+  <h1>Akkommodation – wie das Auge scharf stellt</h1>
+  <p>Verschiebe die Kerze und verändere die Linsenform. Beobachte Brennpunkt, Ziliarmuskel und Zonulafasern.</p>
+</header>
+
+<main>
+  <section>
+    <div class="card" id="eyeCard">
+      <svg id="eye" viewBox="0 0 1000 520" role="img" aria-label="Schematischer Schnitt durch das Auge mit Kerze und Lichtstrahlen"></svg>
+      <p class="note">Schematische Darstellung (vereinfachtes Auge: die gesamte Brechung findet an der Linse statt). Die Abweichung des Brennpunkts von der Netzhaut ist 3-fach überhöht gezeichnet. Entfernungen der Kerze nicht maßstäblich.</p>
+    </div>
+    <div class="infos">
+      <div class="card info" id="infoFern">
+        <h3>Fern-Akkommodation</h3>
+        <ul class="chain">
+          <li>Ziliarmuskel <b>entspannt</b> (Muskelring weit)</li>
+          <li>Zonulafasern <b>gespannt</b></li>
+          <li>Linse wird <b>flach</b> gezogen</li>
+          <li>geringe Brechkraft → ferne Gegenstände scharf</li>
+        </ul>
+      </div>
+      <div class="card info" id="infoNah">
+        <h3>Nah-Akkommodation</h3>
+        <ul class="chain">
+          <li>Ziliarmuskel <b>angespannt</b> (Muskelring zieht sich zusammen)</li>
+          <li>Zonulafasern <b>locker</b></li>
+          <li>Linse wird durch ihre Eigenelastizität <b>kugelig</b></li>
+          <li>hohe Brechkraft → nahe Gegenstände scharf</li>
+        </ul>
+      </div>
+    </div>
+  </section>
+
+  <aside class="side">
+    <div class="card">
+      <h2>Was das Auge sieht</h2>
+      <div class="preview">
+        <svg viewBox="0 0 320 210" preserveAspectRatio="xMidYMid meet">
+          <defs>
+            <radialGradient id="glow" cx="50%" cy="50%" r="50%">
+              <stop offset="0" stop-color="#ffcf6b" stop-opacity=".55"/>
+              <stop offset="1" stop-color="#ffcf6b" stop-opacity="0"/>
+            </radialGradient>
+            <linearGradient id="wax" x1="0" x2="1">
+              <stop offset="0" stop-color="#e9dcc0"/><stop offset=".5" stop-color="#fbf3e2"/><stop offset="1" stop-color="#d9c9a5"/>
+            </linearGradient>
+          </defs>
+          <g id="blurWrap">
+            <g id="pvCandle">
+              <circle cx="160" cy="70" r="70" fill="url(#glow)"/>
+              <rect x="146" y="92" width="28" height="90" rx="4" fill="url(#wax)"/>
+              <ellipse cx="160" cy="92" rx="14" ry="4" fill="#f7eedb"/>
+              <line x1="160" y1="92" x2="160" y2="80" stroke="#2b2b2b" stroke-width="2"/>
+              <path class="flame" d="M160 40 C 172 58, 174 72, 160 84 C 146 72, 148 58, 160 40 Z" fill="#ffb21f"/>
+              <path class="flame2" d="M160 56 C 166 66, 167 74, 160 82 C 153 74, 154 66, 160 56 Z" fill="#fff4b0"/>
+            </g>
+          </g>
+        </svg>
+        <span class="tag" id="sharpTag">scharf</span>
+      </div>
+
+      <div class="ctrl">
+        <label class="head" for="dist">Entfernung der Kerze <span class="val" id="distVal"></span></label>
+        <input type="range" id="dist" min="0" max="1000" step="1" value="500">
+        <div class="ticks" id="ticks"></div>
+      </div>
+
+      <div class="ctrl">
+        <label class="head" for="lens">Linsenform (Akkommodation) <span class="val" id="lensVal"></span></label>
+        <input type="range" id="lens" min="0" max="10" step="0.05" value="0">
+        <div class="ends"><span>flach</span><span>kugelig</span></div>
+      </div>
+
+      <div class="row">
+        <label class="check"><input type="checkbox" id="auto" checked> Auge stellt automatisch scharf</label>
+        <button id="focusBtn">Einmal scharf stellen</button>
+      </div>
+    </div>
+
+    <div id="status"></div>
+    <div id="hints"></div>
+
+    <div class="card">
+      <h2>Kennzahlen</h2>
+      <div class="stats">
+        <div class="stat"><div class="k">Gesamtbrechkraft</div><div class="v" id="sP"></div></div>
+        <div class="stat"><div class="k">Akkommodation</div><div class="v" id="sA"></div></div>
+        <div class="stat"><div class="k">Bildweite</div><div class="v" id="sB"></div></div>
+        <div class="stat"><div class="k">Abstand Linse–Netzhaut</div><div class="v" id="sD"></div></div>
+        <div class="stat"><div class="k">Nahpunkt</div><div class="v" id="sN"></div></div>
+        <div class="stat"><div class="k">Fernpunkt</div><div class="v" id="sF"></div></div>
+      </div>
+    </div>
+
+    <div class="card">
+      <details>
+        <summary>Erweitert</summary>
+        <div class="grp">
+          <b>Augentyp</b>
+          <div class="radios" id="typeRadios">
+            <label><input type="radio" name="type" value="normal" checked> <span>normalsichtig</span></label>
+            <label><input type="radio" name="type" value="myop"> <span>kurzsichtig <small>– Augapfel zu lang</small></span></label>
+            <label><input type="radio" name="type" value="hyper"> <span>weitsichtig <small>– Augapfel zu kurz</small></span></label>
+          </div>
+        </div>
+        <div class="grp">
+          <b>Alter / Akkommodationsbreite</b>
+          <div class="radios" id="ageRadios">
+            <label><input type="radio" name="age" value="14"> <span>Kind <small>≈ 14 dpt</small></span></label>
+            <label><input type="radio" name="age" value="10" checked> <span>junger Erwachsener <small>≈ 10 dpt</small></span></label>
+            <label><input type="radio" name="age" value="4"> <span>ca. 45 Jahre <small>≈ 4 dpt</small></span></label>
+            <label><input type="radio" name="age" value="1.5"> <span>ca. 60 Jahre <small>≈ 1,5 dpt</small></span></label>
+          </div>
+        </div>
+      </details>
+    </div>
+  </aside>
+</main>
+
+<script>
+(() => {
+  // ---------- Physik ----------
+  const P0 = 1000 / 17;            // Brechkraft entspanntes Normalauge (dpt), Bildweite 17 mm
+  const EYES = {
+    normal: { d: 17 },
+    myop:   { d: 1000 / (P0 - 3) }, // Augapfel zu lang (≈ 17,9 mm)
+    hyper:  { d: 1000 / (P0 + 3) }  // Augapfel zu kurz (≈ 16,2 mm)
+  };
+  const SHARP = 0.3;
+  const GMIN = 0.07, GMAX = 10, LOGSPAN = 985, INF_START = 990;
+
+  const state = { v: 0, g: 0.5, A: 0, Amax: 10, type: 'normal', auto: true, oneShot: false };
+
+  // ---------- Hilfsfunktionen ----------
+  const $ = id => document.getElementById(id);
+  const clamp = (x, a, b) => Math.min(b, Math.max(a, x));
+  const fmt = (x, n = 1) => x.toLocaleString('de-DE', { minimumFractionDigits: n, maximumFractionDigits: n });
+  const fmtDist = g => {
+    if (!isFinite(g)) return '∞';
+    if (g < 1) return fmt(g * 100, 0) + ' cm';
+    return fmt(g, g < 3 ? 2 : 1) + ' m';
+  };
+  const gFromSlider = v => v >= INF_START ? Infinity : Math.min(GMAX, GMIN * Math.pow(GMAX / GMIN, v / LOGSPAN));
+  const sliderFromG = g => !isFinite(g) ? 1000 : LOGSPAN * Math.log(g / GMIN) / Math.log(GMAX / GMIN);
+  const lerpColor = (a, b, t) => {
+    const pa = a.match(/\w\w/g).map(h => parseInt(h, 16)), pb = b.match(/\w\w/g).map(h => parseInt(h, 16));
+    return 'rgb(' + pa.map((c, i) => Math.round(c + (pb[i] - c) * t)).join(',') + ')';
+  };
+
+  function physics() {
+    const d = EYES[state.type].d;                // mm
+    const V = isFinite(state.g) ? 1 / state.g : 0; // Objektvergenz (dpt)
+    const P = P0 + state.A;
+    const Peff = P - V;
+    const b = Peff > 0 ? 1000 / Peff : Infinity;  // mm
+    const D = Peff - 1000 / d;                   // Fehlfokus: + = vor der Netzhaut
+    const Areq = 1000 / d - P0 + V;
+    const Vn = P0 + state.Amax - 1000 / d;
+    const Vf = P0 - 1000 / d;
+    return { d, V, P, Peff, b, D, Areq, Vn, Vf };
+  }
+
+  // ---------- Ticks am Entfernungsregler ----------
+  const ticksEl = $('ticks');
+  [[0.07, '7 cm'], [0.25, '25 cm'], [1, '1 m'], [3, '3 m'], [Infinity, '10 m … ∞']].forEach(([g, t]) => {
+    const s = document.createElement('span');
+    s.style.left = (sliderFromG(g) / 10) + '%';
+    s.textContent = t;
+    if (!isFinite(g)) s.style.transform = 'translateX(-88%)';
+    ticksEl.appendChild(s);
+  });
+
+  // ---------- Zeichnen des Auges ----------
+  const svg = $('eye');
+  const W = 1000, AX = 260, LX = 560, K = 16;
+
+  function render() {
+    const ph = physics();
+    const A = state.A, t = clamp(A / state.Amax, 0, 1);
+    const retX = LX + K * (17 + 3 * (ph.d - 17));
+    const x0 = LX - 66, x1 = retX + 6, cx = (x0 + x1) / 2, rx = (x1 - x0) / 2, ry = 165;
+    const ext = x => ry * Math.sqrt(Math.max(0, 1 - ((x - cx) / rx) ** 2));
+    let s = '';
+
+    // optische Achse
+    s += `<line x1="0" y1="${AX}" x2="${W}" y2="${AX}" stroke="#94a3b8" stroke-width="1.5" stroke-dasharray="10 6"/>`;
+    s += `<text class="lbl sm" x="995" y="${AX - 26}" text-anchor="end">optische</text><text class="lbl sm" x="995" y="${AX - 10}" text-anchor="end">Achse</text>`;
+
+    // Augapfel / Glaskörper
+    s += `<ellipse cx="${cx}" cy="${AX}" rx="${rx}" ry="${ry}" fill="#eef5fb"/>`;
+    const ac = Math.asin(80 / ry), thc = Math.PI - ac;
+    let pts = [];
+    for (let i = 0; i <= 80; i++) { const th = -thc + 2 * thc * i / 80; pts.push((cx + rx * Math.cos(th)).toFixed(1) + ',' + (AX + ry * Math.sin(th)).toFixed(1)); }
+    s += `<polyline points="${pts.join(' ')}" fill="none" stroke="#8ea4b8" stroke-width="7" stroke-linejoin="round"/>`;
+    // Netzhaut
+    pts = [];
+    for (let i = 0; i <= 60; i++) { const th = -1.05 + 2.1 * i / 60; pts.push((cx + (rx - 6) * Math.cos(th)).toFixed(1) + ',' + (AX + (ry - 6) * Math.sin(th)).toFixed(1)); }
+    s += `<polyline points="${pts.join(' ')}" fill="none" stroke="#e07b39" stroke-width="4.5" stroke-linecap="round"/>`;
+    // Hornhaut
+    const xs = cx - rx * Math.cos(ac);
+    const ctrl = 2 * (LX - 104) - xs;
+    s += `<path d="M${xs},${AX - 80} Q${ctrl},${AX} ${xs},${AX + 80} Z" fill="#e3f2fc"/>`;
+    s += `<path d="M${xs},${AX - 80} Q${ctrl},${AX} ${xs},${AX + 80}" fill="none" stroke="#4a9fd4" stroke-width="3.5"/>`;
+
+    // Linse (Form)
+    const rxL = 12 + 1.8 * A, ryL = 50 - 0.9 * A;
+
+    // obere Hälfte: Iris, Ziliarmuskel, Zonulafasern (unten gespiegelt)
+    const ext0 = ext(LX);
+    const tipX = LX + 2, tipY = AX - (ext0 - 36 - 26 * t), tip0 = AX - (ext0 - 36);
+    const bL = [LX - 24, AX - ext(LX - 24) + 3], bR = [LX + 28, AX - ext(LX + 28) + 3];
+    const mCol = lerpColor('f7c9d2', 'a3192e', t), mStroke = lerpColor('e39aab', '6d0f1c', t);
+    let half = '';
+    half += `<rect x="${LX - 45}" y="${AX - 80}" width="7" height="49" rx="2" fill="#7a5a3a"/>`;
+    const wid = 4 + 8 * t;
+    half += `<path d="M${bL[0]},${bL[1]} Q${LX - 14 - wid},${(bL[1] + tipY) / 2} ${tipX},${tipY} Q${LX + 20 + wid},${(bR[1] + tipY) / 2} ${bR[0]},${bR[1]} Z" fill="${mCol}" stroke="${mStroke}" stroke-width="1.5"/>`;
+    [-0.6, -0.3, 0, 0.3, 0.6].forEach(th => {
+      const lp = [LX + rxL * Math.sin(th), AX - ryL * Math.cos(th)];
+      const ep = [tipX + th * 18, tipY + 3];
+      const lp0 = [LX + 12 * Math.sin(th), AX - 50 * Math.cos(th)];
+      const ep0 = [tipX + th * 18, tip0 + 3];
+      const L0 = Math.hypot(lp0[0] - ep0[0], lp0[1] - ep0[1]);
+      const dx = ep[0] - lp[0], dy = ep[1] - lp[1], L = Math.hypot(dx, dy);
+      const sag = L < L0 ? 0.8 * Math.sqrt(L0 * L0 - L * L) : 0;
+      let nx = -dy / L, ny = dx / L; if (nx < 0) { nx = -nx; ny = -ny; }
+      const mx = (lp[0] + ep[0]) / 2 + nx * sag * 1.6, my = (lp[1] + ep[1]) / 2 + ny * sag * 1.6;
+      half += `<path d="M${lp[0].toFixed(1)},${lp[1].toFixed(1)} Q${mx.toFixed(1)},${my.toFixed(1)} ${ep[0].toFixed(1)},${ep[1].toFixed(1)}" fill="none" stroke="#6b7a8c" stroke-width="1.6"/>`;
+    });
+    s += half + `<g transform="matrix(1 0 0 -1 0 ${2 * AX})">${half}</g>`;
+
+    // Linse
+    s += `<ellipse cx="${LX}" cy="${AX}" rx="${rxL.toFixed(1)}" ry="${ryL.toFixed(1)}" fill="rgba(180,214,250,.9)" stroke="#2f73b5" stroke-width="2.5"/>`;
+
+    // Kerze
+    const inf = !isFinite(state.g);
+    const candX = inf ? 40 : 380 - 290 * Math.log(state.g / GMIN) / Math.log(GMAX / GMIN);
+    // Strahlen
+    const hs = [-24, -12, 0, 12, 24];
+    const bDraw = Math.min(ph.b, 400);
+    const fx = LX + K * (17 + 3 * (bDraw - 17));
+    const yAt = (h, x) => AX + h * (1 - (x - LX) / (fx - LX));
+    let rays = '';
+    hs.forEach(h => {
+      const sx = inf ? 0 : candX, sy = inf ? AX + h : AX;
+      rays += `<line x1="${sx}" y1="${sy}" x2="${LX}" y2="${AX + h}"/>`;
+      const yr = yAt(h, retX);
+      rays += `<line x1="${LX}" y1="${AX + h}" x2="${retX}" y2="${yr.toFixed(1)}"/>`;
+      if (fx > retX) {
+        const xe = Math.min(fx, W);
+        rays += `<line x1="${retX}" y1="${yr.toFixed(1)}" x2="${xe.toFixed(1)}" y2="${yAt(h, xe).toFixed(1)}" stroke-dasharray="6 5"/>`;
+      }
+    });
+    s += `<g stroke="#f0a400" stroke-width="2.2" stroke-linecap="round" opacity=".95">${rays}</g>`;
+
+    // Unschärfekreis
+    if (Math.abs(ph.D) >= SHARP) {
+      const hb = Math.max(6, Math.min(60, 24 * Math.abs(fx - retX) / Math.abs(fx - LX)));
+      s += `<line x1="${retX}" y1="${AX - hb}" x2="${retX}" y2="${AX + hb}" stroke="#d61f2c" stroke-width="6" stroke-linecap="round"/>`;
+      s += `<text class="lbl sm red" x="${retX - 8}" y="${AX - hb - 10}" text-anchor="end">Unschärfekreis</text>`;
+    }
+    // Brennpunkt
+    if (fx < W - 4) {
+      s += `<circle cx="${fx.toFixed(1)}" cy="${AX}" r="6" fill="#1d4ed8" stroke="#fff" stroke-width="2"/>`;
+      s += `<text class="lbl sm blue" x="${fx.toFixed(1)}" y="${AX + 28}" text-anchor="middle">Brennpunkt</text>`;
+    } else {
+      s += `<text class="lbl sm blue" x="${W - 6}" y="${AX - 34}" text-anchor="end">Brennpunkt weit hinter dem Auge →</text>`;
+    }
+
+    // Kerze zeichnen
+    s += `<g>
+      <ellipse cx="${candX}" cy="${AX}" rx="22" ry="26" fill="#ffd56b" opacity=".25"/>
+      <rect x="${candX - 10}" y="${AX + 14}" width="20" height="62" rx="3" fill="#f6ead0" stroke="#c9b48a" stroke-width="1.5"/>
+      <line x1="${candX}" y1="${AX + 14}" x2="${candX}" y2="${AX + 6}" stroke="#333" stroke-width="2"/>
+      <path d="M${candX},${AX - 14} C${candX + 9},${AX - 4} ${candX + 8},${AX + 6} ${candX},${AX + 9} C${candX - 8},${AX + 6} ${candX - 9},${AX - 4} ${candX},${AX - 14} Z" fill="#ffae1a"/>
+      <circle cx="${candX}" cy="${AX}" r="3" fill="#fff4b0"/>
+    </g>`;
+    s += `<text class="lbl" x="${Math.max(candX, 38)}" y="${AX - 34}" text-anchor="middle">Kerze</text>`;
+    s += `<text class="lbl sm" x="${Math.max(candX, 38)}" y="${AX + 98}" text-anchor="middle">${inf ? 'g = ∞' : 'g = ' + fmtDist(state.g)}</text>`;
+    if (inf) s += `<text class="lbl sm" x="8" y="${AX + 118}">(parallele Strahlen)</text>`;
+
+    // Beschriftungen
+    const lab = (txt, tx, ty, px, py, anchor = 'middle', cls = '') =>
+      `<line x1="${tx}" y1="${ty + (ty < py ? 6 : -18)}" x2="${px}" y2="${py}" stroke="#64748b" stroke-width="1.2"/><circle cx="${px}" cy="${py}" r="2.5" fill="#64748b"/>` +
+      `<text class="lbl ${cls}" x="${tx}" y="${ty}" text-anchor="${anchor}">${txt}</text>`;
+    // Punkt auf Hornhaut bei Parameter u=0.25
+    const u = 0.25, cpx = (1 - u) ** 2 * xs + 2 * (1 - u) * u * ctrl + u * u * xs, cpy = (1 - u) ** 2 * (AX - 80) + 2 * (1 - u) * u * AX + u * u * (AX + 80);
+    s += lab('Hornhaut', LX - 160, 78, cpx, cpy);
+    s += lab('Ziliarmuskel', LX - 10, 48, LX + 4, (bL[1] + tipY) / 2 + 2);
+    const fth = 0.3, flp = [LX + rxL * Math.sin(fth), AX - ryL * Math.cos(fth)], fep = [tipX + fth * 18, tipY + 3];
+    s += lab('Zonulafasern', LX + 120, 82, (flp[0] + fep[0]) / 2 + 2, (flp[1] + fep[1]) / 2);
+    const sx0 = cx + rx * 0.35;
+    s += lab('Augapfel (Lederhaut)', cx + rx * 0.45, 40, sx0, AX - ry * Math.sqrt(1 - 0.35 * 0.35));
+    s += lab('Iris', LX - 150, 452, LX - 41, AX + 62);
+    s += lab('Linse', LX + 78, 474, LX + rxL * 0.55, AX + ryL * 0.82);
+    s += lab('Ziliarmuskel', LX - 40, 505, LX + 4, 2 * AX - (bL[1] + tipY) / 2 - 2);
+    const rth = 0.62, rpx = cx + (rx - 6) * Math.cos(rth), rpy = AX + (ry - 6) * Math.sin(rth);
+    s += lab('Netzhaut', Math.min(rpx + 30, 940), 492, rpx, rpy);
+    s += `<text class="lbl it" x="${cx + rx * 0.2}" y="${AX + 82}" text-anchor="middle">Glaskörper</text>`;
+
+    svg.innerHTML = `<style>
+      .lbl{font:600 15px system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif;fill:#1e2a38;paint-order:stroke;stroke:#fff;stroke-width:4px;stroke-linejoin:round}
+      .sm{font-size:13px}.red{fill:#c21d29}.blue{fill:#1d4ed8}.it{font-style:italic;fill:#4b6a85}
+    </style>` + s;
+
+    updatePanel(ph, t);
+  }
+
+  // ---------- Bedienfeld ----------
+  function updatePanel(ph, t) {
+    const absD = Math.abs(ph.D);
+    // Vorschau
+    const blur = absD < SHARP ? absD * 1.5 : Math.min(16, absD * 3.2);
+    $('blurWrap').style.filter = `blur(${blur.toFixed(2)}px)`;
+    const sc = isFinite(state.g) ? clamp(0.36 / Math.sqrt(state.g), 0.13, 1.45) : 0.1;
+    $('pvCandle').setAttribute('transform', `translate(160 105) scale(${sc.toFixed(3)}) translate(-160 -105)`);
+    const tag = $('sharpTag');
+    let col, word;
+    if (absD < SHARP) { col = 'var(--ok)'; word = 'scharf'; }
+    else if (absD < 1) { col = 'var(--warn)'; word = 'leicht unscharf'; }
+    else { col = 'var(--bad)'; word = 'unscharf'; }
+    tag.textContent = word; tag.style.background = col;
+
+    $('distVal').textContent = fmtDist(state.g);
+    $('lensVal').textContent = 'A = ' + fmt(state.A, 1) + ' dpt';
+
+    // Status
+    const st = $('status');
+    let head, tip;
+    if (absD < SHARP) { head = 'Brennpunkt liegt auf der Netzhaut – das Bild ist scharf.'; tip = 'Abweichung: ' + fmt(absD, 2) + ' dpt (unter 0,3 dpt).'; }
+    else if (ph.D > 0) { head = 'Brennpunkt liegt vor der Netzhaut.'; tip = 'Tipp: Linse flacher machen (Ziliarmuskel entspannen). Abweichung: ' + fmt(absD, 1) + ' dpt.'; }
+    else { head = 'Brennpunkt liegt hinter der Netzhaut.'; tip = 'Tipp: Linse stärker wölben (Ziliarmuskel anspannen). Abweichung: ' + fmt(absD, 1) + ' dpt.'; }
+    const pct = Math.round(t * 100);
+    const mWord = pct <= 3 ? 'entspannt' : (pct < 40 ? 'leicht angespannt' : (pct < 85 ? 'angespannt' : 'stark angespannt'));
+    st.style.borderColor = col; st.style.color = col;
+    st.style.background = absD < SHARP ? '#eaf7ef' : (absD < 1 ? '#fff6e5' : '#fdecee');
+    st.innerHTML = `<div>${head}</div><div class="tip" style="color:var(--ink)">${tip}</div>
+      <div class="muscle" style="color:var(--ink)">Ziliarmuskel: <b>${mWord}</b> (${pct} %) · Zonulafasern: <b>${pct <= 3 ? 'gespannt' : (pct < 40 ? 'etwas locker' : 'locker')}</b></div>`;
+
+    $('infoFern').classList.toggle('active', t < 0.5);
+    $('infoNah').classList.toggle('active', t >= 0.5);
+
+    // Hinweise
+    const hints = [];
+    const nearTxt = ph.Vn > 0 ? fmtDist(1 / ph.Vn) : 'nicht erreichbar';
+    if (ph.Areq > state.Amax + 0.01) {
+      if (isFinite(state.g) && ph.Vn > 0)
+        hints.push(`<b>Zu nah!</b> Die Kerze ist näher als der Nahpunkt (${nearTxt}). Selbst mit maximal gewölbter Linse liegt der Brennpunkt hinter der Netzhaut.`);
+      else
+        hints.push(`<b>Nicht scharf zu stellen:</b> Selbst mit maximal gewölbter Linse liegt der Brennpunkt hinter der Netzhaut.`);
+      if (state.type === 'hyper') hints.push('<b>Weitsichtigkeit:</b> Der Augapfel ist zu kurz. Eine <b>Sammellinse</b> (Pluslinse) als Brille hilft.');
+      else if (state.Amax <= 4) hints.push('<b>Altersweitsichtigkeit:</b> Die Linse ist weniger elastisch. Eine Lesebrille (Sammellinse) hilft beim Nahsehen.');
+    }
+    if (ph.Areq < -0.01) {
+      hints.push('<b>Kurzsichtigkeit:</b> Selbst mit ganz flacher Linse liegt der Brennpunkt vor der Netzhaut – das Auge kann nicht scharf stellen, weil der Augapfel zu lang ist. Eine <b>Zerstreuungslinse</b> (Minusglas) hilft.');
+    }
+    if (state.type === 'hyper' && ph.Areq >= -0.01 && ph.Areq <= state.Amax + 0.01 && !isFinite(state.g)) {
+      hints.push('Das weitsichtige Auge muss schon für die Ferne akkommodieren – der Ziliarmuskel ist nie ganz entspannt.');
+    }
+    $('hints').innerHTML = hints.map(h => `<div>${h}</div>`).join('');
+
+    // Kennzahlen
+    $('sP').textContent = fmt(ph.P, 1) + ' dpt';
+    $('sA').textContent = fmt(state.A, 1) + ' dpt';
+    $('sB').textContent = isFinite(ph.b) && ph.b < 1000 ? fmt(ph.b, 1) + ' mm' : '∞';
+    $('sD').textContent = fmt(ph.d, 1) + ' mm';
+    $('sN').textContent = nearTxt;
+    $('sF').textContent = Math.abs(ph.Vf) < 0.01 ? '∞' : (ph.Vf > 0 ? fmtDist(1 / ph.Vf) : 'virtuell (jenseits ∞)');
+  }
+
+  // ---------- Steuerung ----------
+  const distEl = $('dist'), lensEl = $('lens'), autoEl = $('auto'), btn = $('focusBtn');
+
+  function targetA() { return clamp(physics().Areq, 0, state.Amax); }
+
+  distEl.addEventListener('input', () => { state.v = +distEl.value; state.g = gFromSlider(state.v); render(); });
+  lensEl.addEventListener('input', () => {
+    state.A = +lensEl.value; state.oneShot = false;
+    if (state.auto) { state.auto = false; autoEl.checked = false; btn.disabled = false; }
+    render();
+  });
+  autoEl.addEventListener('change', () => { state.auto = autoEl.checked; btn.disabled = state.auto; });
+  btn.addEventListener('click', () => { state.oneShot = true; });
+  document.querySelectorAll('input[name=type]').forEach(r => r.addEventListener('change', () => { state.type = r.value; render(); }));
+  document.querySelectorAll('input[name=age]').forEach(r => r.addEventListener('change', () => {
+    state.Amax = +r.value; lensEl.max = state.Amax; state.A = Math.min(state.A, state.Amax); lensEl.value = state.A; render();
+  }));
+
+  let last = performance.now();
+  function loop(now) {
+    const dt = Math.min(0.1, (now - last) / 1000); last = now;
+    if (state.auto || state.oneShot) {
+      const tA = targetA(), diff = tA - state.A;
+      if (Math.abs(diff) > 0.002) {
+        state.A += diff * (1 - Math.exp(-dt * 5));
+        if (Math.abs(tA - state.A) < 0.01) { state.A = tA; state.oneShot = false; }
+        lensEl.value = state.A;
+        render();
+      } else if (state.oneShot) state.oneShot = false;
+    }
+    requestAnimationFrame(loop);
+  }
+
+  // Start
+  state.g = 0.5; state.v = sliderFromG(0.5); distEl.value = state.v;
+  state.A = targetA(); lensEl.value = state.A; btn.disabled = true;
+  render();
+  requestAnimationFrame(loop);
+})();
+</script>
+</body>
+</html>
